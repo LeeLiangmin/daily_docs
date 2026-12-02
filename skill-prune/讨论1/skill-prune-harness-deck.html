@@ -597,85 +597,157 @@
 
       <!-- Slide 5: 5-Stage Loop & Gates -->
       <section>
-        <div class="slide-header">
+        <div class="slide-header" style="margin-bottom: 10px; padding-bottom: 9px;">
           <div class="eyebrow">04 · 实际流程与门控</div>
-          <h2 class="slide-title">五阶段闭环流程：人工仅在两个关键节点介入</h2>
-          <div class="slide-subtitle">自动化承担基线运行、线性改写、冲突反思与复核，人工专注“审定标准”与“拍板采用”</div>
+          <h2 class="slide-title">三分区五步闭环：隔离边界、分流路径与人工节点</h2>
+          <div class="slide-subtitle">人工仅在“锁版建档”与“终验裁决”介入，中间全过程在隔离的开发集内自动流转</div>
         </div>
 
-        <div class="slide-body" style="justify-content: space-between; gap: 18px;">
-          <!-- Editorial 5-Stage SVG -->
-          <svg viewBox="0 0 1168 158" width="100%" height="154" xmlns="http://www.w3.org/2000/svg" style="border-top: 1px solid #C7C0B2; border-bottom: 1px solid #C7C0B2; background: #FAF9F6;">
+        <div class="slide-body" style="justify-content: space-between; gap: 10px;">
+          <!-- 3-Zone Architectural Flow SVG -->
+          <svg viewBox="0 0 1168 338" width="100%" height="334" xmlns="http://www.w3.org/2000/svg" style="background:#FAF9F6;">
             <defs>
-              <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <marker id="ar5-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+              </marker>
+              <marker id="ar5-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D"/>
+              </marker>
+              <marker id="ar5-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+              </marker>
+              <marker id="ar5-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717A"/>
               </marker>
             </defs>
 
-            <rect x="8" y="20" width="212" height="114" fill="#F2EFE7" stroke="#B45309" stroke-width="1.4"/>
-            <text x="114" y="46" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">① 建档与锁版（人工节点 1）</text>
-            <text x="114" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">五类拆解 · 编制开发与留出集</text>
-            <text x="114" y="100" text-anchor="middle" fill="#52525B" font-size="12">静态预检与人工审阅后</text>
-            <text x="114" y="118" text-anchor="middle" fill="#B45309" font-size="12" font-weight="600">写入留出集内容指纹锁</text>
+            <!-- Zone 1: Left (Setup & Lock) -->
+            <rect x="2" y="4" width="198" height="292" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1"/>
+            <text x="101" y="23" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">① 建档锁版 · 人工节点 1</text>
 
-            <line x1="220" y1="77" x2="242" y2="77" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar5)"/>
+            <rect x="14" y="42" width="174" height="72" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.1"/>
+            <text x="101" y="69" text-anchor="middle" fill="#18181B" font-size="13" font-weight="700">五类条款拆解</text>
+            <text x="101" y="92" text-anchor="middle" fill="#52525B" font-size="12">编制开发集与留出集</text>
 
-            <rect x="244" y="20" width="206" height="114" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
-            <text x="347" y="46" text-anchor="middle" fill="#1E3A8A" font-size="13" font-weight="700">② 基线诊断与首轮精简</text>
-            <text x="347" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">跑开发集原版（判别过时）</text>
-            <text x="347" y="100" text-anchor="middle" fill="#52525B" font-size="12">定位多余调用与冗余段落</text>
-            <text x="347" y="118" text-anchor="middle" fill="#52525B" font-size="12">线性生成首轮结构精简版</text>
+            <line x1="101" y1="114" x2="101" y2="142" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#ar5-b)"/>
 
-            <line x1="450" y1="77" x2="472" y2="77" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar5)"/>
+            <rect x="14" y="144" width="174" height="84" fill="#F2EFE7" stroke="#B45309" stroke-width="1.4"/>
+            <text x="101" y="169" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">人工审定并锁版</text>
+            <text x="101" y="191" text-anchor="middle" fill="#18181B" font-size="12">静态预检与冒烟通过后</text>
+            <text x="101" y="211" text-anchor="middle" fill="#B45309" font-size="12" font-weight="600">写入留出集内容指纹锁</text>
 
-            <rect x="474" y="20" width="228" height="114" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.4"/>
-            <text x="588" y="46" text-anchor="middle" fill="#1E3A8A" font-size="13" font-weight="700">③ 三路分流与 3 次复核</text>
-            <text x="588" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">直通 / 定点微调 / 有界反思</text>
-            <text x="588" y="100" text-anchor="middle" fill="#52525B" font-size="12">多题冲突时小步局部演化</text>
-            <text x="588" y="118" text-anchor="middle" fill="#15803D" font-size="12" font-weight="600">开发集 3x 通过后冻结版本</text>
+            <!-- Zone 2: Center (Isolated Dev Loop) -->
+            <rect x="216" y="4" width="644" height="292" fill="#F2EFE7" stroke="#1E3A8A" stroke-width="1.2"/>
+            <text x="538" y="23" text-anchor="middle" fill="#1E3A8A" font-size="12" font-weight="700">开发集自动闭环（物理隔离边界 · 全程严禁读取留出集）</text>
 
-            <line x1="702" y1="77" x2="724" y2="77" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar5)"/>
+            <!-- Arrow Zone 1 -> Zone 2 -->
+            <line x1="188" y1="186" x2="210" y2="186" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="210" y1="186" x2="210" y2="128" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="210" y1="128" x2="230" y2="128" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#ar5-b)"/>
 
-            <rect x="726" y="20" width="200" height="114" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
-            <text x="826" y="46" text-anchor="middle" fill="#1E3A8A" font-size="13" font-weight="700">④ 留出集独立盲验</text>
-            <text x="826" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">四组同题配对容器实测</text>
-            <text x="826" y="100" text-anchor="middle" fill="#52525B" font-size="12">先校验留出集指纹未篡改</text>
-            <text x="826" y="118" text-anchor="middle" fill="#52525B" font-size="12">核验六项准入与产物对比</text>
+            <!-- Obsolete exit -->
+            <rect x="234" y="36" width="148" height="36" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1"/>
+            <text x="308" y="58" text-anchor="middle" fill="#71717A" font-size="11.5">无正增益 → 建议下线</text>
+            <line x1="308" y1="96" x2="308" y2="74" stroke="#71717A" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#ar5-m)"/>
 
-            <line x1="926" y1="77" x2="948" y2="77" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar5)"/>
+            <!-- Stage 2 Baseline -->
+            <rect x="232" y="96" width="152" height="64" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.2"/>
+            <text x="308" y="121" text-anchor="middle" fill="#1E3A8A" font-size="12.5" font-weight="700">② 原版基线诊断</text>
+            <text x="308" y="143" text-anchor="middle" fill="#52525B" font-size="11.5">知识型加测无技能对照</text>
 
-            <rect x="950" y="20" width="210" height="114" fill="#F2EFE7" stroke="#B45309" stroke-width="1.4"/>
-            <text x="1055" y="46" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">⑤ 裁决与交付（人工节点 2）</text>
-            <text x="1055" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">审阅报告并决定采用/退回</text>
-            <text x="1055" y="100" text-anchor="middle" fill="#52525B" font-size="12">采用后生成只读交付补丁</text>
-            <text x="1055" y="118" text-anchor="middle" fill="#52525B" font-size="12">整批跑全包联合触发回归</text>
+            <line x1="308" y1="160" x2="308" y2="192" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#ar5-b)"/>
+
+            <!-- Stage 2 Cand-1 -->
+            <rect x="232" y="194" width="152" height="74" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.2"/>
+            <text x="308" y="218" text-anchor="middle" fill="#18181B" font-size="12.5" font-weight="700">线性首轮结构精简</text>
+            <text x="308" y="239" text-anchor="middle" fill="#52525B" font-size="11.5">合并冗余 · 改为按需</text>
+            <text x="308" y="257" text-anchor="middle" fill="#52525B" font-size="11.5">单测对比输出诊断</text>
+
+            <!-- Branching out to 3 lanes -->
+            <line x1="384" y1="231" x2="404" y2="231" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="404" y1="74" x2="404" y2="244" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="404" y1="74" x2="424" y2="74" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#ar5-b)"/>
+            <line x1="404" y1="154" x2="424" y2="154" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#ar5-b)"/>
+            <line x1="404" y1="244" x2="424" y2="244" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#ar5-b)"/>
+
+            <!-- Lane 1: Fast track -->
+            <rect x="426" y="44" width="224" height="58" fill="#FAF9F6" stroke="#15803D" stroke-width="1.2"/>
+            <text x="538" y="67" text-anchor="middle" fill="#15803D" font-size="12" font-weight="700">单测全过 → 快车道直通</text>
+            <text x="538" y="88" text-anchor="middle" fill="#52525B" font-size="11.5">无低效调用激增，直接复核</text>
+
+            <!-- Lane 2: Point fix -->
+            <rect x="426" y="124" width="224" height="58" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="538" y="147" text-anchor="middle" fill="#18181B" font-size="12" font-weight="700">单一明确缺陷 → 定点微调</text>
+            <text x="538" y="168" text-anchor="middle" fill="#52525B" font-size="11.5">线性局部修正后重测单测</text>
+
+            <!-- Lane 3: Bounded Reflection -->
+            <rect x="426" y="204" width="224" height="68" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.3"/>
+            <text x="538" y="226" text-anchor="middle" fill="#1E3A8A" font-size="12" font-weight="700">多题冲突 / 修 A 坏 B</text>
+            <text x="538" y="246" text-anchor="middle" fill="#18181B" font-size="12" font-weight="700">→ 有界反思演化</text>
+            <text x="538" y="264" text-anchor="middle" fill="#52525B" font-size="11">小步局部编辑 + 负样本缓冲</text>
+
+            <!-- Merge 3 lanes into Verification -->
+            <line x1="650" y1="74" x2="670" y2="74" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="650" y1="154" x2="670" y2="154" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="650" y1="238" x2="670" y2="238" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="670" y1="74" x2="670" y2="238" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="670" y1="154" x2="688" y2="154" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#ar5-b)"/>
+
+            <!-- Stage 3 Verify & Freeze -->
+            <rect x="690" y="96" width="154" height="118" fill="#FAF9F6" stroke="#15803D" stroke-width="1.4"/>
+            <text x="767" y="122" text-anchor="middle" fill="#15803D" font-size="12.5" font-weight="700">③ 开发集 3x 复核</text>
+            <text x="767" y="147" text-anchor="middle" fill="#18181B" font-size="12">执行与触发均达标</text>
+            <text x="767" y="169" text-anchor="middle" fill="#52525B" font-size="11.5">校验留出集锁未篡改</text>
+            <text x="767" y="196" text-anchor="middle" fill="#15803D" font-size="12" font-weight="700">冻结待验版本</text>
+
+            <!-- Arrow Zone 2 -> Zone 3 -->
+            <line x1="844" y1="154" x2="876" y2="154" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="876" y1="154" x2="876" y2="82" stroke="#1E3A8A" stroke-width="1.4"/>
+            <line x1="876" y1="82" x2="890" y2="82" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#ar5-b)"/>
+
+            <!-- Zone 3: Right (Holdout & Delivery) -->
+            <rect x="878" y="4" width="288" height="292" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1"/>
+            <text x="1022" y="23" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">④⑤ 留出盲验与交付 · 人工节点 2</text>
+
+            <rect x="892" y="42" width="260" height="82" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.2"/>
+            <text x="1022" y="66" text-anchor="middle" fill="#1E3A8A" font-size="12.5" font-weight="700">④ 留出集独立盲验</text>
+            <text x="1022" y="88" text-anchor="middle" fill="#18181B" font-size="12">原版 vs 冻结版四组同题配对</text>
+            <text x="1022" y="109" text-anchor="middle" fill="#52525B" font-size="11.5">六项准入判定 + 双盲参考报告</text>
+
+            <line x1="1022" y1="124" x2="1022" y2="148" stroke="#1E3A8A" stroke-width="1.4" marker-end="url(#ar5-b)"/>
+
+            <rect x="892" y="150" width="260" height="62" fill="#F2EFE7" stroke="#B45309" stroke-width="1.4"/>
+            <text x="1022" y="175" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">⑤ 人工审阅报告并裁决</text>
+            <text x="1022" y="197" text-anchor="middle" fill="#18181B" font-size="12">采用 / 退回 / 补测</text>
+
+            <line x1="1022" y1="212" x2="1022" y2="236" stroke="#15803D" stroke-width="1.4" marker-end="url(#ar5-g)"/>
+
+            <rect x="892" y="238" width="260" height="44" fill="#FAF9F6" stroke="#15803D" stroke-width="1.3"/>
+            <text x="1022" y="265" text-anchor="middle" fill="#15803D" font-size="12" font-weight="700">采用 → 生成只读补丁 + 全包联合回归</text>
+
+            <!-- Bottom Guardrail: Contamination Rotation -->
+            <path d="M 920 212 L 920 322 L 101 322 L 101 230" fill="none" stroke="#B45309" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ar5-o)"/>
+            <rect x="275" y="308" width="490" height="24" fill="#FAF9F6"/>
+            <text x="520" y="325" text-anchor="middle" fill="#B45309" font-size="12" font-weight="600">退回且参考了留出集错因 → 该批留出集归档迁入开发集，重新编题并锁版</text>
           </svg>
 
-          <!-- Borderless 3 columns separated by hairlines -->
-          <div class="cols-3" style="border-top:none;">
-            <div class="col-pane" style="padding: 14px 20px 14px 0;">
-              <div class="pane-head" style="font-size: 16.5px;">六项确定性准入（一票否决）</div>
-              <p class="prose" style="font-size: 13.8px;">触发与执行总体通过率不降；原 100% 关键契约及原 3/3 稳定题零退化；总篇幅与执行单次均价不高于原版；技能实际加载率不降且计费数据完整。</p>
+          <!-- Two clean horizontal rule rows -->
+          <div style="border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong);">
+            <div style="padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; line-height: 1.48;">
+              <strong class="c-blue">六项确定性准入（一票否决）：</strong>触发与执行总体通过率不降 · 原 100% 关键契约与原 3/3 稳定题零退化 · 总篇幅与单次均价不高于原版 · 技能实际加载率不降且计费数据完整。
             </div>
-
-            <div class="col-pane" style="padding: 14px 20px;">
-              <div class="pane-head" style="font-size: 16.5px;">防泄漏与污染轮转纪律</div>
-              <p class="prose" style="font-size: 13.8px;">开发集与留出集工作区互不重复；改写与反思全程严禁读取留出集；一旦依据留出集失败详情回头改版，该批留出集立即归档迁入开发集，下一轮重新编题锁版。</p>
-            </div>
-
-            <div class="col-pane" style="padding: 14px 0 14px 20px;">
-              <div class="pane-head" style="font-size: 16.5px;">五项独立得分卡（只展示不加权）</div>
-              <p class="prose" style="font-size: 13.8px;">独立展示触发分、执行分、工具效率分（统计多余帮助查询等四类浪费）、正反序双盲产物质量分以及篇幅/均价/耗时变化，辅助人类裁决而不替代准入。</p>
+            <div style="padding: 8px 0; font-size: 13.5px; line-height: 1.48;">
+              <strong>五项独立得分卡（只展示，不替代准入）：</strong>触发分 · 执行分 · 工具效率分（统计多余帮助查询与重复调用等四类浪费）· 正反序双盲产物质量分（消除顺序偏置）· 篇幅 / 单次均价 / 平均耗时变化。
             </div>
           </div>
         </div>
 
         <div class="slide-footer">
-          <span class="footer-note">通过“三路分流 + 隔离锁版 + 确定性门控”，将有限算力集中在真正存在冲突的难点上。</span>
+          <span class="footer-note">通过“开发集物理隔离 + 三路分流 + 六项硬门控”，将有限算力集中在真正存在冲突的难点上。</span>
           <span class="mono">5 / 7</span>
         </div>
         <aside class="notes">
-          这页把流程的核心运转逻辑讲清楚：首先在阶段 1 由人把好“题目质量关”并封存留出集；阶段 2 和 3 只在开发集里自动迭代，能一次改对走快车道，有冲突再启动带局部编辑预算的反思演化；阶段 4 和 5 在锁版的留出集做同题配对盲测，由六项确定性准入一票否决，再由人工做最后裁决。
+          重构后的三分区视图可以一眼看清整个机制：左侧人工把控考卷质量并锁死留出集指纹；中间浅色区域代表开发集物理隔离区，改写阶段严禁接触留出集，并根据首轮结果自然分流为快车道、定点微调或有界反思演化；右侧由留出集做同题配对盲测并交由人工拍板。只要看了留出集错因还想回头改，就沿底部虚线将这批留出集迁入开发集，从源头杜绝过拟合。
         </aside>
       </section>
 
