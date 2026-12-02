@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Skill 精简、改写与确定性评测方法论</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/theme/white.css">
+  <style>
+    :root {
+      --paper: #FAF9F6;
+      --paper-tint: #F2EFE7;
+      --ink: #18181B;
+      --ink-sub: #52525B;
+      --ink-muted: #71717A;
+      --rule: #E2DDD2;
+      --rule-strong: #C7C0B2;
+      --blue: #1E3A8A;
+      --green: #15803D;
+      --ochre: #B45309;
+      --font-sans: 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+    }
+
+    html, body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      margin: 0;
+      padding: 0;
+    }
+
+    .reveal-viewport {
+      background: var(--paper);
+    }
+
+    .reveal {
+      font-family: var(--font-sans);
+      font-size: 16.5px;
+      color: var(--ink);
+    }
+
+    .reveal .slides {
+      text-align: left;
+    }
+
+    .reveal .slides section {
+      box-sizing: border-box;
+      width: 1280px;
+      height: 720px;
+      padding: 36px 56px 28px 56px;
+      display: flex !important;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--paper);
+    }
+
+    .reveal h1, .reveal h2, .reveal h3 {
+      font-family: var(--font-sans);
+      color: var(--ink);
+      text-transform: none;
+      letter-spacing: -0.015em;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .c-blue { color: var(--blue); }
+    .c-green { color: var(--green); }
+    .c-ochre { color: var(--ochre); }
+    .c-muted { color: var(--ink-muted); }
+
+    .slide-header {
+      border-bottom: 1px solid var(--rule-strong);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .eyebrow {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--blue);
+      letter-spacing: 0.04em;
+      margin-bottom: 5px;
+    }
+
+    .slide-title {
+      font-size: 29px !important;
+      line-height: 1.24 !important;
+    }
+
+    .slide-subtitle {
+      font-size: 15px;
+      color: var(--ink-sub);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      border-top: 1px solid var(--rule);
+      padding-top: 10px;
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+      gap: 20px;
+    }
+
+    .footer-note {
+      color: var(--ink-sub);
+      font-size: 13.5px;
+    }
+
+    /* Editorial typography blocks (zero colored side borders, zero rounded card shells) */
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .col-pane {
+      padding: 20px 24px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .col-pane:last-child { border-right: none; }
+    .col-pane.tint { background: var(--paper-tint); }
+
+    .pane-head {
+      font-size: 18.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .pane-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .prose {
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .prose-sub {
+      font-size: 13.5px;
+      line-height: 1.56;
+      color: var(--ink-sub);
+      margin: 10px 0 0 0;
+    }
+
+    /* Swiss 2x2 open grid with cross hairlines */
+    .grid-cross {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+    }
+
+    .cross-cell {
+      padding: 16px 24px 16px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .cross-cell:nth-child(2n) {
+      padding: 16px 0 16px 26px;
+      border-left: 1px solid var(--rule);
+    }
+
+    .cross-cell:nth-child(n+3) {
+      border-bottom: none;
+      padding-top: 18px;
+    }
+
+    .cell-num {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-right: 8px;
+    }
+
+    .cell-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    /* Cover */
+    .cover-wrap {
+      justify-content: center !important;
+      gap: 40px;
+    }
+
+    .cover-title {
+      font-size: 48px !important;
+      line-height: 1.18 !important;
+      margin-bottom: 14px !important;
+      max-width: 1040px;
+    }
+
+    .cover-sub {
+      font-size: 20px;
+      color: var(--ink-sub);
+      margin: 0;
+      line-height: 1.5;
+      max-width: 920px;
+    }
+
+    .kpi-band {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+      padding: 20px 0;
+      gap: 22px;
+    }
+
+    .kpi-cell {
+      border-right: 1px solid var(--rule);
+      padding-right: 16px;
+    }
+
+    .kpi-cell:last-child { border-right: none; padding-right: 0; }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .kpi-lbl {
+      font-size: 13.5px;
+      color: var(--ink-sub);
+      line-height: 1.45;
+    }
+
+    /* Slide 4 list */
+    .gap-list {
+      border-top: 1px solid var(--rule);
+    }
+
+    .gap-row {
+      padding: 13px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .gap-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .gap-desc {
+      font-size: 14px;
+      color: var(--ink-sub);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    /* Three-line scientific table */
+    table.book-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    table.book-table th {
+      font-weight: 700;
+      color: var(--ink);
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--rule-strong);
+      background: transparent;
+      font-size: 13px;
+    }
+
+    table.book-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: middle;
+      line-height: 1.4;
+    }
+
+    table.book-table tr:last-child td { border-bottom: none; }
+    table.book-table th.num, table.book-table td.num { text-align: right; }
+
+    /* Attribution rows */
+    .attr-list { border-top: 1px solid var(--rule); }
+    .attr-item {
+      padding: 9px 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 13.8px;
+      line-height: 1.5;
+    }
+
+    /* Offline fallback */
+    body.offline-fallback .reveal {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body.offline-fallback .reveal .slides {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+    }
+    body.offline-fallback .reveal .slides > section {
+      display: none !important;
+      position: absolute;
+      inset: 0;
+    }
+    body.offline-fallback .reveal .slides > section.active-fallback {
+      display: flex !important;
+    }
+    #fallback-hud {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 12px;
+      z-index: 9999;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--paper-tint);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink-sub);
+      padding: 5px 12px;
+      border-radius: 6px;
+      gap: 10px;
+      align-items: center;
+    }
+    body.offline-fallback #fallback-hud { display: flex; }
+    #fallback-hud button {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--rule-strong);
+      border-radius: 4px;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- Slide 1: Cover -->
+      <section class="cover-wrap">
+        <div>
+          <div class="eyebrow">Agent Skill 精简与演进实践 · 方法论与实证</div>
+          <h1 class="cover-title">Agent Skill 精简、改写与确定性评测方法论</h1>
+          <p class="cover-sub">以能力优先为前提，在篇幅受控与成本可度量的闭环中实现技能持续演进</p>
+        </div>
+
+        <div class="kpi-band">
+          <div class="kpi-cell">
+            <div class="kpi-val c-blue">4 类典型技能</div>
+            <div class="kpi-lbl">覆盖工作流与规范类，全部通过准入并采纳</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-val">432 次</div>
+            <div class="kpi-lbl">独立留出集同题配对试验，杜绝自我评估偏置</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-val c-green">-29.0% ~ -65.2%</div>
+            <div class="kpi-lbl">总篇幅压缩幅度，核心规则与交互确认零丢失</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-val c-green">-13.4% ~ -39.1%</div>
+            <div class="kpi-lbl">执行单次平均费用降幅，留出通过率均达 100%</div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>导航快捷键：方向键翻页 · <span class="mono">S</span> 演讲者备注 · <span class="mono">O</span> 全局总览 · <span class="mono">F</span> 全屏</span>
+          <span class="mono">1 / 7</span>
+        </div>
+        <aside class="notes">
+          开场说明背景：随着项目沉淀，Skill 文档在迭代中容易堆积重复约束与冗长流程，既占用上下文，又可能引发规则冲突与多余工具调用。我们建立了一套能力优先、篇幅受控、以确定性对照实验把关的精简与演进方法，目前已在 4 类典型技能的 432 次留出集配对试验中验证落地。
+        </aside>
+      </section>
+
+      <!-- Slide 2: L1 / L2 / L3 -->
+      <section>
+        <div class="slide-header">
+          <div class="eyebrow">01 · 行业谱系</div>
+          <h2 class="slide-title">Agent Skill 自我改进的三个层级：L1 / L2 / L3</h2>
+          <div class="slide-subtitle">按验证严谨度与演化对象划分，明确当前工程落地的合理位置</div>
+        </div>
+
+        <div class="slide-body">
+          <div class="cols-3">
+            <div class="col-pane">
+              <div class="pane-head">
+                <span>L1 · 会话经验回流</span>
+                <span class="pane-tag">即时追加</span>
+              </div>
+              <p class="prose">拦截执行失败或人工纠正记录，自动总结教训并直接回写至技能文档或项目规则。</p>
+              <p class="prose-sub">
+                <strong>代表方案：</strong><span class="mono">recursive-improve</span>、<span class="mono">self-improving-skills</span><br>
+                <strong>工程边界：</strong>接入轻快、零基准门槛；但缺少独立留出验证与篇幅上限约束，规则易在增量追加中单调膨胀，且易过拟合单次对话。
+              </p>
+            </div>
+
+            <div class="col-pane tint">
+              <div class="pane-head">
+                <span class="c-blue">L2 · 评测驱动闭环</span>
+                <span class="pane-tag c-blue">当前定位</span>
+              </div>
+              <p class="prose">围绕物理隔离的测试基准，执行“轨迹诊断 → 候选改写 → 对照验证 → 门控准入”的受控迭代。</p>
+              <p class="prose-sub">
+                <strong>代表方案：</strong><span class="mono">GEPA</span>、<span class="mono">SkillOpt</span>、<span class="mono">CoEvoSkills</span>、<span class="mono">Cortex</span>、<span class="mono">Skill-RSI</span><br>
+                <strong>工程边界：</strong>能力、篇幅与推理费用均可量化约束，既能守住核心交互不退化，又具备可审计的准入结论，最适合生产级稳定交付。
+              </p>
+            </div>
+
+            <div class="col-pane">
+              <div class="pane-head">
+                <span>L3 · 元级递归自改进</span>
+                <span class="pane-tag">策略自演化</span>
+              </div>
+              <p class="prose">将诊断、改写与评审流程本身纳入递归优化对象，同步演化任务技能与改写策略。</p>
+              <p class="prose-sub">
+                <strong>代表方案：</strong><span class="mono">Skill∞</span>（SkillsBench 报告 60.7%）、<span class="mono">HyperAgents</span><br>
+                <strong>工程边界：</strong>具备跨任务泛化潜力；但双层容器试验算力开销高，样本较少时易对元策略过拟合，且主流研究尚未纳入篇幅与成本硬约束。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span class="footer-note">工程定位：现阶段聚焦高严谨度 L2 闭环，待积累 10 个以上技能演化数据后再吸纳 L1 故障回流与 L3 策略进化。</span>
+          <span class="mono">2 / 7</span>
+        </div>
+        <aside class="notes">
+          先建立行业坐标系：社区对 Skill 自我改进大致形成三层做法。L1 适合后期收集线上故障线索，但不适合作为定稿准入；L3 属于前沿方向，双层循环算力高且需要较多独立技能样本支撑元策略泛化；当前阶段把高严谨度的 L2 跑稳，是最务实的工程选择。
+        </aside>
+      </section>
+
+      <!-- Slide 3: 4 Principles -->
+      <section>
+        <div class="slide-header">
+          <div class="eyebrow">02 · 方法论核心</div>
+          <h2 class="slide-title">指导技能改写的四项实证原则</h2>
+          <div class="slide-subtitle">改写不依赖主观文本直觉，每一条约束均有文献实证与运行机制支撑</div>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-cross">
+            <div class="cross-cell">
+              <div class="cell-title">
+                <span><span class="cell-num">01</span>按功能分层精简，保住操作锚点</span>
+                <span class="pane-tag">SkillReducer / SkillZip / Xing 等</span>
+              </div>
+              <p class="prose">将原文拆分为触发描述、核心规则、重复约束、过度流程与背景参考五类。合并重复条款、低频参考改为按需读取；命令参数、字段边界与关键调用示例作为“操作锚点”强制保留，防止破坏“示例即规范”。</p>
+            </div>
+
+            <div class="cross-cell">
+              <div class="cell-title">
+                <span><span class="cell-num">02</span>区分篇幅与成本，严守交互底线</span>
+                <span class="pane-tag">Xu &amp; Wu / Dong 等</span>
+              </div>
+              <p class="prose">重复输入的指令约 95% 命中缓存计价，单纯缩字未必省钱；实证显示 53.3% 的效率退化源于无条件的过度验证与繁重流程。应依据执行轨迹改为按需触发，同时严禁删减询问、选项与等待用户确认。</p>
+            </div>
+
+            <div class="cross-cell">
+              <div class="cell-title">
+                <span><span class="cell-num">03</span>先线性定结构，冲突再有界反思</span>
+                <span class="pane-tag">GEPA / SkillOpt / CoEvoSkills</span>
+              </div>
+              <p class="prose">显性冗余先通过一次性线性结构精简消除，避免盲目投入搜索算力；仅遇多题冲突或“修 A 坏 B”时，以首轮精简版为起点启动小步局部反思——限制单轮编辑数量、联动修改配套参考并记录失败缓冲。</p>
+            </div>
+
+            <div class="cross-cell">
+              <div class="cell-title">
+                <span><span class="cell-num">04</span>确定性脚本把关，开发与留出隔离</span>
+                <span class="pane-tag">Cortex</span>
+              </div>
+              <p class="prose">核心行为是否退化必须由确定性检查脚本一票否决，不以模型主观打分替代准入；用于诊断调优的开发集与用于终验裁决的留出集在任务内容、权限与运行记录上严格物理隔离，杜绝针对测试集过拟合。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span class="footer-note">上述原则明确了“改什么、保什么、怎么验”，接下来看支撑这套方法论的系统架构与选型取舍。</span>
+          <span class="mono">3 / 7</span>
+        </div>
+        <aside class="notes">
+          这四项原则回答了“为什么不能只让大模型直接缩写文档”：Xu & Wu 论文表明无执行反馈的摘要式重写反而会损害小模型成功率；Dong 等指出过半效率退化来自过度验证。因此我们把重点放在按作用分层、保锚点、消除多余工具调用与严格物理隔离上。
+        </aside>
+      </section>
+
+      <!-- Slide 4: Architecture & Why not SkillEvaluator -->
+      <section>
+        <div class="slide-header">
+          <div class="eyebrow">03 · 架构取舍</div>
+          <h2 class="slide-title">为何不直接使用 SkillEvaluator，而是重构上层闭环</h2>
+          <div class="slide-subtitle">直接复用底层开源 Harbor 容器底座，聚焦端到端编排、模型解耦与严格门控</div>
+        </div>
+
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 1.05fr 0.95fr; gap: 36px; align-items: center;">
+            <div class="gap-list">
+              <div class="gap-row">
+                <div class="gap-title">01 · 仅提供单点评测，缺乏改写与演化闭环</div>
+                <p class="gap-desc">SkillEvaluator 专注静态检查与版本对比，不涵盖五类拆解、线性精简、有界反思演化与只读交付流程。</p>
+              </div>
+              <div class="gap-row">
+                <div class="gap-title">02 · 被测智能体与评审模型强耦合</div>
+                <p class="gap-desc">共用同一接口与凭据，难以自由切换不同底座模型、跨框架组合对比或隔离不同目标指纹的产物。</p>
+              </div>
+              <div class="gap-row">
+                <div class="gap-title">03 · 多轮确认交互与触发早停支持不足</div>
+                <p class="gap-desc">缺少针对分步确认的逐步校验与遇错即停控制；触发评测缺少命中即停机制（自建后单次均价约 $0.00059）。</p>
+              </div>
+              <div class="gap-row">
+                <div class="gap-title">04 · 环境隔离与准入门控力度不足</div>
+                <p class="gap-desc">基础镜像易残留未测旧版技能文本；默认容忍区间偏宽，且缺乏针对留出集的防篡改保护机制。</p>
+              </div>
+            </div>
+
+            <!-- Editorial 4-Layer Architecture SVG -->
+            <svg viewBox="0 0 520 368" width="100%" height="360" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="ar-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+                </marker>
+              </defs>
+
+              <rect x="16" y="8" width="488" height="66" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+              <text x="34" y="34" fill="#1E3A8A" font-size="13.5" font-weight="700">1. 声明式技能包与目标配置层</text>
+              <text x="34" y="57" fill="#52525B" font-size="12.5">独立隔离多技能包 · 解耦被测智能体、底座模型与反思评审模型</text>
+
+              <line x1="260" y1="74" x2="260" y2="98" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar-blue)"/>
+
+              <rect x="16" y="100" width="488" height="66" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+              <text x="34" y="126" fill="#18181B" font-size="13.5" font-weight="700">2. 统一编排与有界反思演化层</text>
+              <text x="34" y="149" fill="#52525B" font-size="12.5">静态检查 · 线性精简 · 小步局部反思（含负样本缓冲）· 状态追踪</text>
+
+              <line x1="260" y1="166" x2="260" y2="190" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar-blue)"/>
+
+              <rect x="16" y="192" width="488" height="72" fill="#F2EFE7" stroke="#1E3A8A" stroke-width="1.5"/>
+              <text x="34" y="220" fill="#1E3A8A" font-size="14" font-weight="700">3. 隔离容器沙箱层（直接复用开源 Harbor 底座）</text>
+              <text x="34" y="245" fill="#18181B" font-size="12.5">启动前剥离未测旧版正文 · 共享镜像跨任务 0～1 s 复用 · 触发命中早停</text>
+
+              <line x1="260" y1="264" x2="260" y2="288" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar-blue)"/>
+
+              <rect x="16" y="290" width="488" height="66" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+              <text x="34" y="316" fill="#15803D" font-size="13.5" font-weight="700">4. 确定性准入与安全交付层</text>
+              <text x="34" y="339" fill="#52525B" font-size="12.5">六项硬门控一票否决 · 正反序双盲参考对比 · 生成只读安全补丁</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span class="footer-note">架构原则：不重复造容器沙箱轮子——直接复用底层 Harbor，将工程精力聚焦于上层方法论闭环与严格门控。</span>
+          <span class="mono">4 / 7</span>
+        </div>
+        <aside class="notes">
+          早期试点中我们试用过 NVIDIA SkillEvaluator，但它本身仍处于实验阶段，且定位只是“评测打分器”。针对我们在多轮确认续接、OpenCode 轨迹完整性、触发流式早停、旧技能正文剥离以及端到端演化方面的需求，直接基于其底层的 Harbor 0.25.0 容器框架重构上层编排层，既省去了重复造沙箱的成本，又把控制权握在了自己手里。
+        </aside>
+      </section>
+
+      <!-- Slide 5: 5-Stage Loop & Gates -->
+      <section>
+        <div class="slide-header">
+          <div class="eyebrow">04 · 实际流程与门控</div>
+          <h2 class="slide-title">五阶段闭环流程：人工仅在两个关键节点介入</h2>
+          <div class="slide-subtitle">自动化承担基线运行、线性改写、冲突反思与复核，人工专注“审定标准”与“拍板采用”</div>
+        </div>
+
+        <div class="slide-body" style="justify-content: space-between; gap: 18px;">
+          <!-- Editorial 5-Stage SVG -->
+          <svg viewBox="0 0 1168 158" width="100%" height="154" xmlns="http://www.w3.org/2000/svg" style="border-top: 1px solid #C7C0B2; border-bottom: 1px solid #C7C0B2; background: #FAF9F6;">
+            <defs>
+              <marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A8A"/>
+              </marker>
+            </defs>
+
+            <rect x="8" y="20" width="212" height="114" fill="#F2EFE7" stroke="#B45309" stroke-width="1.4"/>
+            <text x="114" y="46" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">① 建档与锁版（人工节点 1）</text>
+            <text x="114" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">五类拆解 · 编制开发与留出集</text>
+            <text x="114" y="100" text-anchor="middle" fill="#52525B" font-size="12">静态预检与人工审阅后</text>
+            <text x="114" y="118" text-anchor="middle" fill="#B45309" font-size="12" font-weight="600">写入留出集内容指纹锁</text>
+
+            <line x1="220" y1="77" x2="242" y2="77" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar5)"/>
+
+            <rect x="244" y="20" width="206" height="114" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="347" y="46" text-anchor="middle" fill="#1E3A8A" font-size="13" font-weight="700">② 基线诊断与首轮精简</text>
+            <text x="347" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">跑开发集原版（判别过时）</text>
+            <text x="347" y="100" text-anchor="middle" fill="#52525B" font-size="12">定位多余调用与冗余段落</text>
+            <text x="347" y="118" text-anchor="middle" fill="#52525B" font-size="12">线性生成首轮结构精简版</text>
+
+            <line x1="450" y1="77" x2="472" y2="77" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar5)"/>
+
+            <rect x="474" y="20" width="228" height="114" fill="#FAF9F6" stroke="#1E3A8A" stroke-width="1.4"/>
+            <text x="588" y="46" text-anchor="middle" fill="#1E3A8A" font-size="13" font-weight="700">③ 三路分流与 3 次复核</text>
+            <text x="588" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">直通 / 定点微调 / 有界反思</text>
+            <text x="588" y="100" text-anchor="middle" fill="#52525B" font-size="12">多题冲突时小步局部演化</text>
+            <text x="588" y="118" text-anchor="middle" fill="#15803D" font-size="12" font-weight="600">开发集 3x 通过后冻结版本</text>
+
+            <line x1="702" y1="77" x2="724" y2="77" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar5)"/>
+
+            <rect x="726" y="20" width="200" height="114" fill="#FAF9F6" stroke="#C7C0B2" stroke-width="1.2"/>
+            <text x="826" y="46" text-anchor="middle" fill="#1E3A8A" font-size="13" font-weight="700">④ 留出集独立盲验</text>
+            <text x="826" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">四组同题配对容器实测</text>
+            <text x="826" y="100" text-anchor="middle" fill="#52525B" font-size="12">先校验留出集指纹未篡改</text>
+            <text x="826" y="118" text-anchor="middle" fill="#52525B" font-size="12">核验六项准入与产物对比</text>
+
+            <line x1="926" y1="77" x2="948" y2="77" stroke="#1E3A8A" stroke-width="1.5" marker-end="url(#ar5)"/>
+
+            <rect x="950" y="20" width="210" height="114" fill="#F2EFE7" stroke="#B45309" stroke-width="1.4"/>
+            <text x="1055" y="46" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">⑤ 裁决与交付（人工节点 2）</text>
+            <text x="1055" y="74" text-anchor="middle" fill="#18181B" font-size="13.5" font-weight="700">审阅报告并决定采用/退回</text>
+            <text x="1055" y="100" text-anchor="middle" fill="#52525B" font-size="12">采用后生成只读交付补丁</text>
+            <text x="1055" y="118" text-anchor="middle" fill="#52525B" font-size="12">整批跑全包联合触发回归</text>
+          </svg>
+
+          <!-- Borderless 3 columns separated by hairlines -->
+          <div class="cols-3" style="border-top:none;">
+            <div class="col-pane" style="padding: 14px 20px 14px 0;">
+              <div class="pane-head" style="font-size: 16.5px;">六项确定性准入（一票否决）</div>
+              <p class="prose" style="font-size: 13.8px;">触发与执行总体通过率不降；原 100% 关键契约及原 3/3 稳定题零退化；总篇幅与执行单次均价不高于原版；技能实际加载率不降且计费数据完整。</p>
+            </div>
+
+            <div class="col-pane" style="padding: 14px 20px;">
+              <div class="pane-head" style="font-size: 16.5px;">防泄漏与污染轮转纪律</div>
+              <p class="prose" style="font-size: 13.8px;">开发集与留出集工作区互不重复；改写与反思全程严禁读取留出集；一旦依据留出集失败详情回头改版，该批留出集立即归档迁入开发集，下一轮重新编题锁版。</p>
+            </div>
+
+            <div class="col-pane" style="padding: 14px 0 14px 20px;">
+              <div class="pane-head" style="font-size: 16.5px;">五项独立得分卡（只展示不加权）</div>
+              <p class="prose" style="font-size: 13.8px;">独立展示触发分、执行分、工具效率分（统计多余帮助查询等四类浪费）、正反序双盲产物质量分以及篇幅/均价/耗时变化，辅助人类裁决而不替代准入。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span class="footer-note">通过“三路分流 + 隔离锁版 + 确定性门控”，将有限算力集中在真正存在冲突的难点上。</span>
+          <span class="mono">5 / 7</span>
+        </div>
+        <aside class="notes">
+          这页把流程的核心运转逻辑讲清楚：首先在阶段 1 由人把好“题目质量关”并封存留出集；阶段 2 和 3 只在开发集里自动迭代，能一次改对走快车道，有冲突再启动带局部编辑预算的反思演化；阶段 4 和 5 在锁版的留出集做同题配对盲测，由六项确定性准入一票否决，再由人工做最后裁决。
+        </aside>
+      </section>
+
+      <!-- Slide 6: Empirical Results -->
+      <section>
+        <div class="slide-header">
+          <div class="eyebrow">05 · 试点实测</div>
+          <h2 class="slide-title">4 类代表技能完成 432 次留出集配对实测</h2>
+          <div class="slide-subtitle">在真实代码容器环境中，原版与冻结版同题配对盲测（单技能 108 次），4 类技能全部通过准入并采纳</div>
+        </div>
+
+        <div class="slide-body" style="justify-content: space-between; gap: 14px;">
+          <table class="book-table">
+            <thead>
+              <tr>
+                <th style="width: 26%;">试点技能与形态特征</th>
+                <th style="width: 17%;">留出触发 (30次)</th>
+                <th style="width: 17%;">留出执行 (24次)</th>
+                <th style="width: 21%;">总篇幅变化（含配套文件）</th>
+                <th style="width: 19%;">执行单次均价变化</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="mono">rust-test</strong> <span class="c-muted">（单次确认工作流）</span></td>
+                <td>29/30 → 29/30 <span class="c-muted">(96.7%)</span></td>
+                <td>23/24 → 24/24 <strong class="c-green">100%</strong></td>
+                <td>14,396 → 9,620 <strong class="c-green">-33.2%</strong> <span class="c-muted">(正文 -45.4%)</span></td>
+                <td>$0.00717 → $0.00559 <strong class="c-green">-22.0%</strong></td>
+              </tr>
+              <tr>
+                <td><strong class="mono">rust-clippy</strong> <span class="c-muted">（双确认+大模板+子代理）</span></td>
+                <td>30/30 → 30/30 <span class="c-green">(100%)</span></td>
+                <td>24/24 → 24/24 <strong class="c-green">100%</strong></td>
+                <td>40,159 → 28,512 <strong class="c-green">-29.0%</strong> <span class="c-muted">(正文 -59.5%)</span></td>
+                <td>$0.01066 → $0.00923 <strong class="c-green">-13.4%</strong></td>
+              </tr>
+              <tr>
+                <td><strong class="mono">rust-coding</strong> <span class="c-muted">（编码规范+7 份参考）</span></td>
+                <td>21/30 → 26/30 <strong class="c-green">+16.7pp</strong></td>
+                <td>23/24 → 24/24 <strong class="c-green">100%</strong></td>
+                <td>38,638 → 13,449 <strong class="c-green">-65.2%</strong> <span class="c-muted">(正文 -43.9%)</span></td>
+                <td>$0.00655 → $0.00473 <strong class="c-green">-27.9%</strong></td>
+              </tr>
+              <tr>
+                <td><strong class="mono">rust-docs</strong> <span class="c-muted">（纯文档规范+按需参考）</span></td>
+                <td>25/30 → 30/30 <strong class="c-green">+16.7pp</strong></td>
+                <td>18/24 → 24/24 <strong class="c-green">+25.0pp</strong></td>
+                <td>9,426 → 4,995 <strong class="c-green">-47.0%</strong> <span class="c-muted">(正文 -29.3%)</span></td>
+                <td>$0.00387 → $0.00236 <strong class="c-green">-39.1%</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="display:grid; grid-template-columns: 1.25fr 1fr; gap: 28px; align-items: center;">
+            <!-- Warm-paper SVG Chart -->
+            <div style="background: var(--paper-tint); padding: 12px 16px; border: 1px solid var(--rule);">
+              <svg viewBox="0 0 640 206" width="100%" height="198" xmlns="http://www.w3.org/2000/svg">
+                <text x="6" y="18" fill="#18181B" font-size="13.5" font-weight="700">总篇幅降幅 vs 执行单次均价降幅（%）</text>
+                <rect x="425" y="7" width="11" height="11" fill="#1E3A8A"/>
+                <text x="441" y="17" fill="#52525B" font-size="11.5">总篇幅降幅</text>
+                <rect x="525" y="7" width="11" height="11" fill="#15803D"/>
+                <text x="541" y="17" fill="#52525B" font-size="11.5">均价降幅</text>
+
+                <line x1="40" y1="178" x2="625" y2="178" stroke="#18181B" stroke-width="1"/>
+                <line x1="40" y1="138" x2="625" y2="138" stroke="#E2DDD2" stroke-dasharray="4 4"/>
+                <line x1="40" y1="98" x2="625" y2="98" stroke="#E2DDD2" stroke-dasharray="4 4"/>
+                <line x1="40" y1="58" x2="625" y2="58" stroke="#E2DDD2" stroke-dasharray="4 4"/>
+                <text x="34" y="182" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">0%</text>
+                <text x="34" y="142" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">20%</text>
+                <text x="34" y="102" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">40%</text>
+                <text x="34" y="62" text-anchor="end" fill="#71717A" font-size="10.5" font-family="JetBrains Mono">60%</text>
+
+                <rect x="72" y="112" width="38" height="66" fill="#1E3A8A"/>
+                <text x="91" y="106" text-anchor="middle" fill="#1E3A8A" font-size="11" font-weight="600" font-family="JetBrains Mono">-33.2%</text>
+                <rect x="116" y="134" width="38" height="44" fill="#15803D"/>
+                <text x="135" y="128" text-anchor="middle" fill="#15803D" font-size="11" font-weight="600" font-family="JetBrains Mono">-22.0%</text>
+                <text x="113" y="196" text-anchor="middle" fill="#18181B" font-size="12" font-family="JetBrains Mono">rust-test</text>
+
+                <rect x="216" y="120" width="38" height="58" fill="#1E3A8A"/>
+                <text x="235" y="114" text-anchor="middle" fill="#1E3A8A" font-size="11" font-weight="600" font-family="JetBrains Mono">-29.0%</text>
+                <rect x="260" y="151" width="38" height="27" fill="#15803D"/>
+                <text x="279" y="145" text-anchor="middle" fill="#15803D" font-size="11" font-weight="600" font-family="JetBrains Mono">-13.4%</text>
+                <text x="257" y="196" text-anchor="middle" fill="#18181B" font-size="12" font-family="JetBrains Mono">rust-clippy</text>
+
+                <rect x="360" y="48" width="38" height="130" fill="#1E3A8A"/>
+                <text x="379" y="42" text-anchor="middle" fill="#1E3A8A" font-size="11" font-weight="600" font-family="JetBrains Mono">-65.2%</text>
+                <rect x="404" y="122" width="38" height="56" fill="#15803D"/>
+                <text x="423" y="116" text-anchor="middle" fill="#15803D" font-size="11" font-weight="600" font-family="JetBrains Mono">-27.9%</text>
+                <text x="401" y="196" text-anchor="middle" fill="#18181B" font-size="12" font-family="JetBrains Mono">rust-coding</text>
+
+                <rect x="504" y="84" width="38" height="94" fill="#1E3A8A"/>
+                <text x="523" y="78" text-anchor="middle" fill="#1E3A8A" font-size="11" font-weight="600" font-family="JetBrains Mono">-47.0%</text>
+                <rect x="548" y="100" width="38" height="78" fill="#15803D"/>
+                <text x="567" y="94" text-anchor="middle" fill="#15803D" font-size="11" font-weight="600" font-family="JetBrains Mono">-39.1%</text>
+                <text x="545" y="196" text-anchor="middle" fill="#18181B" font-size="12" font-family="JetBrains Mono">rust-docs</text>
+              </svg>
+            </div>
+
+            <div class="attr-list">
+              <div class="attr-item">
+                <strong>规则澄清除错：</strong><span class="mono">rust-docs</span> 合并分散约束并划清模式边界后，源码保护检查从 <strong>85.7%</strong> 升至 <strong>100%</strong>，整题通过率跃升 <strong>+25.0pp</strong>。
+              </div>
+              <div class="attr-item">
+                <strong>按需触发降本：</strong>消除无条件帮助查询、重复脚本及纯规划阶段读取 7 份参考文档，未缓存输入最高降 <strong>55.5%</strong>（<span class="mono">rust-coding</span> 触发提升 <strong>+16.7pp</strong> 且误触 0/30）。
+              </div>
+              <div class="attr-item">
+                <strong>工程效率基准：</strong>共享环境跨任务复用 <strong>0～1 s</strong>，完整 108 次留出集配对试验无人值守约 <strong>37～40 min</strong>，上游技能源全程零修改。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span class="footer-note">四个试点覆盖了不同复杂度与交互形态，证实了“能力提升、篇幅受控、成本下降”可以同步达成。</span>
+          <span class="mono">6 / 7</span>
+        </div>
+        <aside class="notes">
+          这四组数据来自真实容器沙箱内 432 次同题配对试验（每项任务运行 3 次）。值得注意两点：一是 rust-docs 通过合并冲突规则直接消除了混合任务下误改业务代码的缺陷；二是 rust-coding 在将 7 份参考文档整体压缩 65.2% 并限制纯规划分支读取后，平均耗时也同步缩短了 31.7%（rust-clippy 缩短 7.8%，rust-docs 缩短 32.1%）。
+        </aside>
+      </section>
+
+      <!-- Slide 7: Roadmap -->
+      <section>
+        <div class="slide-header">
+          <div class="eyebrow">06 · 进度与演进</div>
+          <h2 class="slide-title">当前进度与下一阶段演进方向</h2>
+          <div class="slide-subtitle">首批 4 / 19 类技能已获采纳，后续重点兼顾规模推进、建档减负与统计稳健性</div>
+        </div>
+
+        <div class="slide-body" style="justify-content: space-between; gap: 22px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 10px;">
+              <span style="font-weight:700; font-size:16px; color:var(--ink);">首批技能库三阶段推进进度</span>
+              <span class="c-green" style="font-size:14.5px; font-weight:600;">已完成 4 / 19 类技能采纳</span>
+            </div>
+            <div style="display:grid; grid-template-columns: 4fr 5fr 5fr 5fr; gap: 4px; height: 34px;">
+              <div style="background:#15803D; color:#FAF9F6; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600;">已采纳 4 个</div>
+              <div style="background:#1E3A8A; color:#FAF9F6; display:flex; align-items:center; justify-content:center; font-size:13px;">首批余 5 个（可复用现有环境）</div>
+              <div style="background:#E2DDD2; color:#18181B; display:flex; align-items:center; justify-content:center; font-size:13px;">二批 5 个（覆盖率与性能）</div>
+              <div style="background:#EDE9DF; color:#52525B; display:flex; align-items:center; justify-content:center; font-size:13px;">三批 5 个（深度诊断工具）</div>
+            </div>
+          </div>
+
+          <div class="cols-3">
+            <div class="col-pane tint">
+              <div class="pane-head">
+                <span><span class="cell-num">01</span>近期 · 批量验证</span>
+              </div>
+              <p class="prose">沿用已验证闭环推进首批剩余 5 个技能，并接入非 Rust 领域的外部技能包检验跨领域迁移能力与通用性。</p>
+            </div>
+
+            <div class="col-pane">
+              <div class="pane-head">
+                <span><span class="cell-num">02</span>中期 · 建档减负</span>
+              </div>
+              <p class="prose">当前主要人力瓶颈在于人工建档与编写两套测试集；计划引入辅助起草机制（仍由人工审定锁版），并完善轻/标准分级与波动题定向加测机制。</p>
+            </div>
+
+            <div class="col-pane">
+              <div class="pane-head">
+                <span><span class="cell-num">03</span>远期 · 持续演进</span>
+              </div>
+              <p class="prose">积累 10 个以上技能演化轨迹后，将精简与反思经验沉淀为可迭代元策略，并探索将线上真实故障会话回流为开发集回归用例。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span class="footer-note">方法论主旨：以能力不降为前提，以确定性评测守住底线，以清晰边界与按需机制实现技能的长期提质降本。</span>
+          <span class="mono">7 / 7</span>
+        </div>
+        <aside class="notes">
+          总结汇报并衔接后续讨论：这套评测闭环在 4 个试点上已经跑顺，当前制约推进速度的核心不再是容器执行或演化算法本身，而是“阶段 1 人工编制两套独立测试集”的工作量，以及“小样本 3 次复核下偶发单次抖动触发一票否决”的判定细化。欢迎围绕这两点展开讨论。
+        </aside>
+      </section>
+
+    </div>
+  </div>
+
+  <div id="fallback-hud">
+    <button type="button" id="fb-prev">◀</button>
+    <span id="fb-counter">1 / 7</span>
+    <button type="button" id="fb-next">▶</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@4/plugin/notes/notes.js"></script>
+  <script>
+    (function () {
+      if (window.Reveal) {
+        var plugins = window.RevealNotes ? [RevealNotes] : [];
+        Reveal.initialize({
+          width: 1280,
+          height: 720,
+          margin: 0.04,
+          minScale: 0.2,
+          maxScale: 2.0,
+          center: false,
+          controls: true,
+          progress: true,
+          slideNumber: 'c/t',
+          hash: true,
+          history: true,
+          keyboard: true,
+          overview: true,
+          transition: 'slide',
+          plugins: plugins
+        });
+      } else {
+        document.body.classList.add('offline-fallback');
+        var slides = Array.prototype.slice.call(document.querySelectorAll('.reveal .slides > section'));
+        var idx = 0;
+        var counter = document.getElementById('fb-counter');
+        var slidesWrap = document.querySelector('.reveal .slides');
+        function fit() {
+          var s = Math.min((window.innerWidth * 0.94) / 1280, (window.innerHeight * 0.94) / 720);
+          slidesWrap.style.transform = 'scale(' + s + ')';
+        }
+        function show(n) {
+          idx = Math.max(0, Math.min(slides.length - 1, n));
+          slides.forEach(function (el, i) {
+            el.classList.toggle('active-fallback', i === idx);
+          });
+          counter.textContent = (idx + 1) + ' / ' + slides.length;
+          location.hash = '#/' + idx;
+        }
+        window.addEventListener('resize', fit);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') show(idx + 1);
+          if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(idx - 1);
+          if (e.key === 'Home') show(0);
+          if (e.key === 'End') show(slides.length - 1);
+        });
+        document.getElementById('fb-prev').addEventListener('click', function () { show(idx - 1); });
+        document.getElementById('fb-next').addEventListener('click', function () { show(idx + 1); });
+        var m = location.hash.match(/^#\/(\d+)/);
+        fit();
+        show(m ? parseInt(m[1], 10) : 0);
+      }
+    })();
+  </script>
+</body>
+</html>
